@@ -8,23 +8,17 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import java.util.List;
+
 
 /**
  * Another person's profile. It opens when you tap the "Lost by / Found by" name on Item details,
  * or "Visit profile" in a chat. Below their details is a Message button that opens a chat with them.
- * Everything here is placeholder text made from the username; the database will provide real data later.
+ * Their reports and numbers come from the database (ReportStore), matched by their username.
  */
 public class UserProfileActivity extends NoSlideActivity {
 
     public static final String EXTRA_USERNAME = "profileUsername";
-
-    // Items shown under "Recent reports": { name, small line under it }
-    private static final String[][] SAMPLE_REPORTS = {
-            {"Blue umbrella", "Lost  •  September 8, 2026"},
-            {"Casio calculator", "Found  •  September 2, 2026"},
-            {"Gray hoodie", "Lost  •  August 27, 2026"},
-            {"Phone charger", "Found  •  August 19, 2026"},
-    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,23 +42,8 @@ public class UserProfileActivity extends NoSlideActivity {
             usernameText.setText(username);
         }
 
-        // Placeholder numbers that stay the same for the same person.
-        int seed = Math.abs(username.hashCode());
-        ((TextView) findViewById(R.id.userStats)).setText(
-                (3 + seed % 9) + " Reports   " + (seed % 5) + " Found   " + (seed % 4) + " Returned");
-
-        ViewGroup list = findViewById(R.id.userReportsList);
-        LayoutInflater inflater = LayoutInflater.from(this);
-        for (int i = 0; i < 2; i++) {
-            String[] report = SAMPLE_REPORTS[(seed + i) % SAMPLE_REPORTS.length];
-            View card = inflater.inflate(R.layout.item_profile_card, list, false);
-            ((TextView) card.findViewById(R.id.profileCardName)).setText(report[0]);
-            ((TextView) card.findViewById(R.id.profileCardMeta)).setText(report[1]);
-            ((ImageView) card.findViewById(R.id.cardPicture)).setImageResource(ItemPictures.forName(report[0]));
-            // Their own report cards open item details too.
-            card.setOnClickListener(v -> openDetails(report));
-            list.addView(card);
-        }
+        // Their reports and numbers come from the database.
+        ReportStore.loadAll(this, all -> showReports(ReportStore.byUsername(all, username)));
 
         findViewById(R.id.backArrow).setOnClickListener(v -> finish());
         findViewById(R.id.messageUserButton).setOnClickListener(v -> {
@@ -75,10 +54,33 @@ public class UserProfileActivity extends NoSlideActivity {
         });
     }
 
-    private void openDetails(String[] report) {
-        Intent intent = new Intent(this, ItemDetailsActivity.class);
-        intent.putExtra(ItemDetailsActivity.EXTRA_NAME, report[0]);
-        intent.putExtra(ItemDetailsActivity.EXTRA_KIND, report[1].startsWith("Lost") ? "Lost" : "Found");
-        startActivity(intent);
+    /** Their numbers, then one copy of item_profile_card.xml per report (the newest first). */
+    private void showReports(List<Report> theirs) {
+        int found = 0;
+        int returned = 0;
+        for (Report report : theirs) {
+            if (!report.lost()) {
+                found++;
+            }
+            if (Report.RETURNED.equals(report.status)) {
+                returned++;
+            }
+        }
+        ((TextView) findViewById(R.id.userStats)).setText(
+                theirs.size() + " Reports   " + found + " Found   " + returned + " Returned");
+
+        ViewGroup list = findViewById(R.id.userReportsList);
+        list.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(this);
+        for (Report report : theirs) {
+            View card = inflater.inflate(R.layout.item_profile_card, list, false);
+            ((TextView) card.findViewById(R.id.profileCardName)).setText(report.itemName);
+            ((TextView) card.findViewById(R.id.profileCardMeta)).setText(report.kind + "  •  " + report.reportDate());
+            ((ImageView) card.findViewById(R.id.cardPicture)).setImageResource(ItemPictures.forName(report.itemName));
+            // Their report cards open item details too.
+            card.setOnClickListener(v -> ItemDetailsActivity.open(this, report));
+            list.addView(card);
+        }
+        findViewById(R.id.userReportsEmpty).setVisibility(theirs.isEmpty() ? View.VISIBLE : View.GONE);
     }
 }

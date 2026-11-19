@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Portrait Found items: a title and a list of wide cards. -->
+<!-- Portrait Found items: a title, the Lost / Found tabs and a list of wide cards.
+     The cards are copies of card_found.xml that Java adds to itemsList, one per saved report. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -18,16 +19,22 @@
 
         <include layout="@layout/include_items_tabs" />
 
-        <include layout="@layout/card_found" />
+        <LinearLayout
+            android:id="@+id/itemsList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
-        <include layout="@layout/card_found" />
-
-        <include layout="@layout/card_found" />
-
-        <include layout="@layout/card_found" />
-
-        <include layout="@layout/card_found" />
-
-        <include layout="@layout/card_found" />
+        <!-- Shown only when nobody has reported a found item yet. -->
+        <TextView
+            android:id="@+id/itemsEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:gravity="center"
+            android:text="No found items have been reported yet."
+            android:textColor="@color/fi_hint"
+            android:textSize="15sp"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

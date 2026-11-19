@@ -100,6 +100,7 @@
             android:textSize="14sp" />
 
         <TextView
+            android:id="@+id/detailsWhere"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Canteen table  •  September 11, 2026"
@@ -113,6 +114,7 @@
             android:textSize="14sp" />
 
         <TextView
+            android:id="@+id/detailsDescription"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Black leather wallet with a worn corner and a blue sticker inside."
@@ -126,6 +128,7 @@
             android:textSize="14sp" />
 
         <TextView
+            android:id="@+id/detailsEmail"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Email: johndoe26@email.com"
@@ -133,6 +136,15 @@
             android:textSize="14sp" />
 
         <TextView
+            android:id="@+id/detailsMobile"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Mobile number: 09123456789"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/detailsAlternate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Alternative contact: @johndoe26"

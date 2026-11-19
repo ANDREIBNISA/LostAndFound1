@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Landscape lost items: a title and four rows of five cards. Scrolls up and down. -->
+<!-- Landscape lost items: a title and rows of five cards. Scrolls up and down.
+     Java adds one copy of row_cards.xml to itemsList per five saved reports. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -21,75 +22,21 @@
             android:textStyle="bold" />
 
         <LinearLayout
+            android:id="@+id/itemsList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="72dp"
-            android:layout_marginBottom="8dp"
-            android:orientation="horizontal">
+            android:orientation="vertical" />
 
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-        </LinearLayout>
-
-        <LinearLayout
+        <!-- Shown only when nobody has reported a lost item yet. -->
+        <TextView
+            android:id="@+id/itemsEmpty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="72dp"
-            android:layout_marginBottom="8dp"
-            android:orientation="horizontal">
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="72dp"
-            android:layout_marginBottom="8dp"
-            android:orientation="horizontal">
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="72dp"
-            android:layout_marginBottom="8dp"
-            android:orientation="horizontal">
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-
-            <include layout="@layout/card_lost" />
-        </LinearLayout>
+            android:layout_marginTop="24dp"
+            android:gravity="center"
+            android:text="No lost items have been reported yet."
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

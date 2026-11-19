@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,11 +12,11 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.util.ArrayList;
 import java.util.List;
 
 
@@ -32,8 +33,8 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
  * The buttons that open other screens have the same ids in both versions
  * (navHome, navLost, ...), so the code here works for both.
  *
- * There is no database or real login yet, so all the names and items are
- * placeholder text typed into the XML, and the buttons only change screens.
+ * The item cards show the reports saved through ReportStore (Firestore). Each card is a copy
+ * of one XML card design, filled in by showCards() below.
  */
 public abstract class BaseActivity extends NoSlideActivity {
 
@@ -53,7 +54,6 @@ public abstract class BaseActivity extends NoSlideActivity {
         boolean portrait = findViewById(R.id.bottomNav) != null;
         onClickOpen(R.id.profileRow, portrait ? R.id.navProfile : R.id.navSettings);
         setUpItemsTabs();
-        fillItemCards();
 
         setUpMoreMenu();
         setUpSearch();
@@ -226,104 +226,110 @@ public abstract class BaseActivity extends NoSlideActivity {
         }
     }
 
-    /** Called by the item cards in the XML (android:onClick="onItemCardClick"). */
+    /**
+     * Called by the item cards in the XML (android:onClick="onItemCardClick").
+     * Every card carries the report it shows (see bindCard), so the details page opens that report.
+     */
     public void onItemCardClick(View card) {
-        Intent intent = new Intent(this, ItemDetailsActivity.class);
-        intent.putExtra(ItemDetailsActivity.EXTRA_KIND, currentNavId() == R.id.navFound ? "Found" : "Lost");
-        // Pass on the words shown on the card, so the details page matches what was tapped.
-        TextView name = card.findViewById(R.id.cardItemName);
-        TextView by = card.findViewById(R.id.cardItemBy);
-        if (name != null && by != null) {
-            intent.putExtra(ItemDetailsActivity.EXTRA_NAME, valueAfterColon(name.getText().toString()));
-            String byText = by.getText().toString();
-            intent.putExtra(ItemDetailsActivity.EXTRA_KIND, byText.startsWith("Found") ? "Found" : "Lost");
-            intent.putExtra(ItemDetailsActivity.EXTRA_BY, valueAfterColon(byText));
+        Object tag = card.getTag();
+        if (tag instanceof Report) {
+            ItemDetailsActivity.open(this, (Report) tag);
         }
-        // Cards on the Profile screen have their own text views.
-        TextView profileName = card.findViewById(R.id.profileCardName);
-        TextView profileMeta = card.findViewById(R.id.profileCardMeta);
-        if (profileName != null && profileMeta != null) {
-            intent.putExtra(ItemDetailsActivity.EXTRA_NAME, profileName.getText().toString());
-            intent.putExtra(ItemDetailsActivity.EXTRA_KIND,
-                    profileMeta.getText().toString().startsWith("Lost") ? "Lost" : "Found");
-        }
-        startActivity(intent);
     }
 
-    // ---------- Placeholder text on the item cards ----------
+    // ---------- Item cards filled from saved reports ----------
 
-    // Placeholder items. When the database arrives, the cards will show real reports instead.
-    private static final String[] LOST_NAMES = {
-            "Black leather wallet", "Blue umbrella", "Silver water bottle", "Casio calculator",
-            "House keys with red tag", "AirPods case", "Gray hoodie", "Math notebook",
-            "Phone charger", "Prescription glasses", "Student ID card", "iPair 67 pro max 64tb",
-            "rtx4090", "Green lunchbox", "ryzen 9 9980x3d", "Black backpack",
-            "Wristwatch", "Gaming mouse", "Over-ear headphones", "White sneakers",
-            "USB flash drive", "Navy baseball cap", "Science textbook", "Silver laptop",
-            "Pencil case"};
-    private static final String[] FOUND_NAMES = {
-            "Black umbrella", "Red water bottle", "Scientific calculator", "Set of keys",
-            "White earbuds", "Blue jacket", "Science notebook", "Laptop charger",
-            "Brown wallet", "Reading glasses", "Library card", "128gb ddr5 ram",
-            "Pencil case", "Yellow lunchbox", "1,000$ worth of cash", "Gray backpack",
-            "Silver watch", "Wireless mouse", "Bluetooth headphones", "Running shoes",
-            "Flash drive 1tb", "Red cap", "History book", "Black laptop",
-            "Samsung Galaxy phone"};
-    private static final String[] USERS = {
-            "User67", "User12", "User88", "User45", "User203", "User31", "User76", "User90",
-            "User18", "User55", "User402", "User27", "User64", "User09", "User83"};
+    /** True on the portrait layouts (they have the bottom bar), false on landscape. */
+    protected boolean isPortrait() {
+        return findViewById(R.id.bottomNav) != null;
+    }
 
     /**
-     * The cards are copies of one XML design, so each one starts with "Item:" and "Lost by: User67".
-     * This gives every card on the screen its own placeholder item name and user.
+     * Fill a list with item cards, one copy of the XML card design per report.
+     * It shows the reports from position "from", at most "count" of them, and gives back
+     * how many it showed. In a row that is not full, invisible cards keep the shown ones
+     * the same width as in a full row.
+     *
+     * @param tiles true for the small "Recent report" tiles on the portrait Home screen
      */
-    private void fillItemCards() {
-        List<TextView> names = new ArrayList<>();
-        List<TextView> bys = new ArrayList<>();
-        collectCardTexts(findViewById(android.R.id.content), names, bys);
+    protected int showCards(ViewGroup list, List<Report> reports, int from, int count, boolean tiles) {
+        list.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(this);
+        int shown = 0;
+        for (int i = from; i < reports.size() && shown < count; i++) {
+            Report report = reports.get(i);
+            View card = inflater.inflate(cardDesign(report, tiles), list, false);
+            bindCard(card, report);
+            list.addView(card);
+            shown++;
+        }
 
-        for (int i = 0; i < names.size() && i < bys.size(); i++) {
-            String byText = bys.get(i).getText().toString();
-            boolean found = byText.startsWith("Found");
-            String[] pool = found ? FOUND_NAMES : LOST_NAMES;
-            // Spread the names around so neighbours differ, and the same card is the same each time.
-            int pick = (i * 7 + (found ? 3 : 0)) % pool.length;
-            names.get(i).setText("Item: " + pool[pick]);
-            bys.get(i).setText((found ? "Found by: " : "Lost by: ") + USERS[(i * 7 + pick) % USERS.length]);
-            showCardPicture(names.get(i), pool[pick]);
-        }
-    }
-
-    /** Put the photo that matches the item name into the card this name belongs to. */
-    private void showCardPicture(View nameView, String itemName) {
-        // Climb to the card itself (the tappable block), then look for its picture. Tiles have none.
-        View card = nameView;
-        while (card.getParent() instanceof View && !card.hasOnClickListeners()) {
-            card = (View) card.getParent();
-        }
-        ImageView picture = card.findViewById(R.id.cardPicture);
-        if (picture != null) {
-            picture.setImageResource(ItemPictures.forName(itemName));
-        }
-    }
-
-    private void collectCardTexts(View view, List<TextView> names, List<TextView> bys) {
-        if (view.getId() == R.id.cardItemName) {
-            names.add((TextView) view);
-        } else if (view.getId() == R.id.cardItemBy) {
-            bys.add((TextView) view);
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                collectCardTexts(group.getChildAt(i), names, bys);
+        boolean isRow = list instanceof LinearLayout
+                && ((LinearLayout) list).getOrientation() == LinearLayout.HORIZONTAL;
+        if (isRow && shown > 0) {
+            for (int i = shown; i < count; i++) {
+                View spacer = inflater.inflate(tiles ? R.layout.tile_lost : R.layout.card_lost, list, false);
+                spacer.setVisibility(View.INVISIBLE);
+                list.addView(spacer);
             }
         }
+        return shown;
     }
 
-    private String valueAfterColon(String text) {
-        int colon = text.indexOf(':');
-        return colon < 0 ? text : text.substring(colon + 1).trim();
+    /**
+     * The Lost items and Found items lists. Portrait: one wide card under the other.
+     * Landscape: rows of five small cards, each row a copy of row_cards.xml.
+     */
+    protected void showCardGrid(ViewGroup grid, List<Report> reports) {
+        if (isPortrait()) {
+            showCards(grid, reports, 0, reports.size(), false);
+            return;
+        }
+        grid.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(this);
+        for (int start = 0; start < reports.size(); start += 5) {
+            ViewGroup row = (ViewGroup) inflater.inflate(R.layout.row_cards, grid, false);
+            showCards(row, reports, start, 5, false);
+            grid.addView(row);
+        }
+    }
+
+    /**
+     * The whole Lost items or Found items screen: load the saved reports, keep the open ones
+     * of this kind, and show them (or the empty message when there are none).
+     */
+    protected void showItemList(String kind) {
+        ReportStore.loadAll(this, all -> {
+            List<Report> items = ReportStore.openOfKind(all, kind);
+            showCardGrid(findViewById(R.id.itemsList), items);
+            findViewById(R.id.itemsEmpty).setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+        });
+    }
+
+    /** card_lost or card_found (Android picks the portrait or landscape version by itself). */
+    private int cardDesign(Report report, boolean tiles) {
+        if (tiles) {
+            return R.layout.tile_lost;
+        }
+        return report.lost() ? R.layout.card_lost : R.layout.card_found;
+    }
+
+    /** Write one report's words and picture onto a copy of the card design. */
+    protected void bindCard(View card, Report report) {
+        TextView name = card.findViewById(R.id.cardItemName);
+        TextView by = card.findViewById(R.id.cardItemBy);
+        ImageView picture = card.findViewById(R.id.cardPicture);
+        if (name != null) {
+            name.setText("Item: " + report.itemName);
+        }
+        if (by != null) {
+            by.setText((report.lost() ? "Lost by: " : "Found by: ") + report.username);
+        }
+        if (picture != null) {
+            picture.setImageResource(ItemPictures.forName(report.itemName));
+        }
+        // The card remembers its report, so onItemCardClick knows what was tapped.
+        card.setTag(report);
     }
 
     // ---------- Small helpers ----------

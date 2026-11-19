@@ -39,14 +39,44 @@ is saved, exactly like before. Nothing breaks.
 | Forgot password | Type your email in the first box, then tap it: Firebase emails a reset link. |
 | Log out | Ends the real login. Opening the app again while logged in goes straight to Home. |
 
+## Turn on the database (Firestore) for reports
+
+Reports are saved in Firestore, Firebase's database. It is free on the Spark plan. Do this once:
+
+1. In the Firebase console open **Build, then Firestore Database**, and press **Create database**.
+2. Pick a location near you (for example `asia-southeast1`, Singapore) and press **Next**.
+   The location cannot be changed later.
+3. Choose **Start in production mode** and press **Create**.
+4. Open the **Rules** tab. Delete what is there, paste everything from the file `firestore.rules`
+   (in the project folder, next to this file), and press **Publish**.
+5. Run the app, **log in with your email**, and make a report (Make a report, steps 1 to 3, Submit report).
+   - It shows up under Reports, on Home, in Lost items or Found items, and on your Profile.
+   - In the Firebase console, **Firestore Database, then Data** shows it in the `reports` collection.
+
+| Screen | What it does with the database |
+| --- | --- |
+| Make a report, step 3 | "Submit report" saves the report under your account. |
+| Home | "High priority searches": the newest lost items. "Recent report": your own newest reports. |
+| Lost items, Found items | Every open lost or found report from everyone. |
+| Item details | Everything typed in the report: place, date, description and contact details. |
+| Reports | Your reports. The three dots: Mark as found, Mark as returned (moves it to Previous reports), Delete. |
+| Profile | Your reports in the tabs, and your Reports / Found / Returned numbers. |
+| Someone else's profile | Their reports and numbers. |
+
+Reports can only be seen by people who are logged in with an email. "Log in with Google" and
+"Log in with MCS" do not make a real login yet, so after those the lists stay empty and show a message.
+
 ## What does not work yet
 
 - **Log in with Google and Log in with MCS Email account** still just open Home. Real Google sign-in needs
   your app's SHA-1 added in Firebase and a few more steps. Say when you want it.
 - **Only emails can sign in.** A mobile number or a username in the login box shows "Please log in with your
   email address".
-- Date of birth, contact details, reports, items and messages are still placeholders. They need a database
-  (Firestore). That is the next step after sign-in works.
+- **Photos are not saved** with a report. Real photo uploads need Firebase Storage, which may need the paid
+  Blaze plan. The item name still picks a placeholder photo.
+- **Edit report** and the **Saved** tab on Profile are not built yet.
+- Date of birth, Settings, the profile name lines and messages are still placeholders. Messages
+  (replacing `ChatStore`) can move to Firestore next.
 
 ## Good to know
 
@@ -56,4 +86,7 @@ is saved, exactly like before. Nothing breaks.
 - Never paste the contents of that file, or any key, into a chat. If one is shared by mistake, make a new
   one in the Firebase console (Project settings, then Your apps).
 - If sign-in says "Something went wrong", check the phone has internet and that step 4 was saved.
-- The code is in `AuthService.java`. The screens only call that one class, so changes stay in one place.
+- If a list says "The database said no", the rules from step 4 of the database part were not published.
+  If it says "The database is not set up yet", the Firestore database was not created.
+- The code is in `AuthService.java` (accounts) and `ReportStore.java` (reports). The screens only call
+  those two classes, so changes stay in one place.

@@ -2,36 +2,26 @@ package com.example.lostandfound;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
+
+import java.util.List;
+
 /**
- * Reports screen.
+ * Reports screen: the reports YOU made, loaded from the database (ReportStore).
  *
- * Portrait: a "Make a report" button, the current reports, and a "Previous reports" section.
- * Each report is a copy of the XML design item_report.xml. The text below is placeholder
- * data; when the database arrives, the rows will come from it instead.
+ * Portrait: a "Make a report" button, the current reports, and a "Previous reports" section
+ * (Returned or Closed reports). Each report is a copy of the XML design item_report.xml.
  *
- * Landscape: the table from the worksheet, written out in the XML. Only the "tick all" box needs code.
+ * Landscape: the table from the worksheet. Each row is a copy of row_report_table.xml.
  */
 public class ReportStatusActivity extends BaseActivity {
-
-    // { item name, report id, date, status }
-    private static final String[][] CURRENT_REPORTS = {
-            {"Black leather wallet", "L080910", "September 11, 2026", "Not Found"},
-            {"ryzen 9 9980x3d", "L067676", "September 11, 2026", "Not Found"},
-            {"128gb ddr5 ram", "L694201", "September 11, 2026", "Not Found"},
-            {"iPair 67 pro max 64tb", "F000002", "September 11, 2026", "Found"},
-    };
-
-    private static final String[][] PREVIOUS_REPORTS = {
-            {"1,000$ worth of cash", "F123456", "September 4, 2026", "Returned"},
-            {"Black leather wallet", "F193847", "August 29, 2026", "Returned"},
-            {"rtx4090", "L000067", "August 20, 2026", "Closed"},
-    };
 
     private ViewGroup currentList;
 
@@ -48,54 +38,83 @@ public class ReportStatusActivity extends BaseActivity {
 
         currentList = findViewById(R.id.currentReportsList);
         if (currentList != null) {
-            setUpPortraitReports();
+            setUpPortraitButtons();
         } else {
-            setUpLandscapeTable();
+            setUpTickAllBox();
         }
+    }
+
+    /** Runs every time the screen comes into view, and again after a report is changed. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadMyReports();
+    }
+
+    private void loadMyReports() {
+        ReportStore.loadAll(this, all -> {
+            List<Report> mine = ReportStore.mine(this, all);
+            if (currentList != null) {
+                showPortraitReports(mine);
+            } else {
+                showLandscapeTable(mine);
+            }
+        });
     }
 
     // ---------- Portrait ----------
 
-    private void setUpPortraitReports() {
-        LayoutInflater inflater = LayoutInflater.from(this);
-        ViewGroup previousList = findViewById(R.id.previousReportsList);
-
-        for (String[] report : CURRENT_REPORTS) {
-            currentList.addView(makeReportCard(inflater, currentList, report, true));
-        }
-        for (String[] report : PREVIOUS_REPORTS) {
-            previousList.addView(makeReportCard(inflater, previousList, report, false));
-        }
-
+    private void setUpPortraitButtons() {
         onClickOpen(R.id.makeReportButton, R.id.navReport);
         onClickOpen(R.id.createReportButton, R.id.navReport);
 
         // "Previous reports" starts closed; tapping the row opens and closes it.
+        ViewGroup previousList = findViewById(R.id.previousReportsList);
         View chevron = findViewById(R.id.previousChevron);
         findViewById(R.id.previousHeader).setOnClickListener(v -> {
             boolean opening = previousList.getVisibility() != View.VISIBLE;
             previousList.setVisibility(opening ? View.VISIBLE : View.GONE);
             chevron.setRotation(opening ? 180f : 0f);
         });
-
-        showEmptyMessageIfNoReports();
     }
 
-    /** One copy of item_report.xml filled with one report's text. */
-    private View makeReportCard(LayoutInflater inflater, ViewGroup parent, String[] report, boolean hasMenu) {
+    private void showPortraitReports(List<Report> mine) {
+        LayoutInflater inflater = LayoutInflater.from(this);
+        ViewGroup previousList = findViewById(R.id.previousReportsList);
+        currentList.removeAllViews();
+        previousList.removeAllViews();
+
+        for (Report report : mine) {
+            if (report.finished()) {
+                previousList.addView(makeReportCard(inflater, previousList, report, false));
+            } else {
+                currentList.addView(makeReportCard(inflater, currentList, report, true));
+            }
+        }
+
+        // With no current reports, the empty message and "Create a report" button replace the list.
+        boolean empty = currentList.getChildCount() == 0;
+        findViewById(R.id.reportsEmpty).setVisibility(empty ? View.VISIBLE : View.GONE);
+        findViewById(R.id.currentReportsGroup).setVisibility(empty ? View.GONE : View.VISIBLE);
+    }
+
+    /** One copy of item_report.xml filled with one report's words. */
+    private View makeReportCard(LayoutInflater inflater, ViewGroup parent, Report report, boolean hasMenu) {
         View card = inflater.inflate(R.layout.item_report, parent, false);
-        ((TextView) card.findViewById(R.id.reportName)).setText(report[0]);
-        ((TextView) card.findViewById(R.id.reportMeta)).setText(report[1] + "  •  " + report[2]);
-        showStatus(card.findViewById(R.id.reportStatus), report[3]);
+        ((TextView) card.findViewById(R.id.reportName)).setText(report.itemName);
+        ((TextView) card.findViewById(R.id.reportMeta)).setText(report.shortId() + "  •  " + report.reportDate());
+        showStatus(card.findViewById(R.id.reportStatus), report.status);
         // Previous reports are finished, so they have no options menu.
         card.findViewById(R.id.reportMenu).setVisibility(hasMenu ? View.VISIBLE : View.GONE);
+        card.setTag(report);   // the card remembers its report, for the three-dots menu
         return card;
     }
 
     private void showStatus(View statusView, String status) {
         TextView text = (TextView) statusView;
-        text.setText(status);
-        boolean good = status.equals("Found") || status.equals("Returned");
+        String shown = status == null ? Report.NOT_FOUND : status;
+        text.setText(shown);
+        boolean good = shown.equals(Report.STATUS_FOUND) || shown.equals(Report.RETURNED);
         text.setTextColor(getColor(good ? R.color.fi_found_green : R.color.white));
     }
 
@@ -106,38 +125,88 @@ public class ReportStatusActivity extends BaseActivity {
         while (card.getParent() != currentList) {
             card = (View) card.getParent();
         }
-        final View chosenCard = card;
+        Report report = (Report) card.getTag();
 
         PopupMenu popup = new PopupMenu(this, dots);
         popup.getMenuInflater().inflate(R.menu.report_row_menu, popup.getMenu());
+        // "Mark as found" only makes sense for a lost item that is still missing.
+        Menu menu = popup.getMenu();
+        menu.findItem(R.id.reportMarkFound).setVisible(report.lost() && !Report.STATUS_FOUND.equals(report.status));
+
         popup.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == R.id.reportMarkFound) {
-                showStatus(chosenCard.findViewById(R.id.reportStatus), "Found");
-                toast("Marked as found (prototype: nothing is saved)");
+                changeStatus(report, Report.STATUS_FOUND, "Marked as found");
+            } else if (id == R.id.reportMarkReturned) {
+                changeStatus(report, Report.RETURNED, "Marked as returned. It is now under Previous reports");
             } else if (id == R.id.reportEdit) {
-                toast("Editing opens the report form (prototype: it starts empty)");
-                openScreen(R.id.navReport);
+                toast("Editing a saved report is not ready yet");
             } else if (id == R.id.reportDelete) {
-                currentList.removeView(chosenCard);
-                toast("Report deleted (prototype: it comes back when you reopen the screen)");
-                showEmptyMessageIfNoReports();
+                askBeforeDeleting(report);
             }
             return true;
         });
         popup.show();
     }
 
-    /** With no current reports, the empty message and "Create a report" button replace the list. */
-    private void showEmptyMessageIfNoReports() {
-        boolean empty = currentList.getChildCount() == 0;
-        findViewById(R.id.reportsEmpty).setVisibility(empty ? View.VISIBLE : View.GONE);
-        findViewById(R.id.currentReportsGroup).setVisibility(empty ? View.GONE : View.VISIBLE);
+    private void changeStatus(Report report, String status, String doneMessage) {
+        ReportStore.setStatus(this, report.id, status, new ReportStore.Result() {
+            @Override
+            public void onSuccess() {
+                toast(doneMessage);
+                loadMyReports();
+            }
+
+            @Override
+            public void onError(String message) {
+                toast(message);
+            }
+        });
+    }
+
+    /** Deleting cannot be undone, so ask first. */
+    private void askBeforeDeleting(Report report) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete this report?")
+                .setMessage("\"" + report.itemName + "\" will be removed for good.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", (dialog, which) ->
+                        ReportStore.delete(this, report.id, new ReportStore.Result() {
+                            @Override
+                            public void onSuccess() {
+                                toast("Report deleted");
+                                loadMyReports();
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                toast(message);
+                            }
+                        }))
+                .show();
     }
 
     // ---------- Landscape ----------
 
-    private void setUpLandscapeTable() {
+    private void showLandscapeTable(List<Report> mine) {
+        ViewGroup table = findViewById(R.id.reportTable);
+        if (table == null) {
+            return;
+        }
+        table.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(this);
+        for (Report report : mine) {
+            View row = inflater.inflate(R.layout.row_report_table, table, false);
+            ((TextView) row.findViewById(R.id.tableReportId)).setText(report.shortId());
+            ((TextView) row.findViewById(R.id.tableItemName)).setText(report.itemName);
+            showStatus(row.findViewById(R.id.tableStatus), report.status);
+            ((TextView) row.findViewById(R.id.tableDate)).setText(report.reportDate());
+            table.addView(row);
+        }
+        findViewById(R.id.reportTableEmpty).setVisibility(mine.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void setUpTickAllBox() {
         ViewGroup table = findViewById(R.id.reportTable);
         CheckBox selectAll = findViewById(R.id.selectAllCheck);
         if (table == null || selectAll == null) {

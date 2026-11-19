@@ -5,6 +5,9 @@
         android:id="@+id/reportMarkFound"
         android:title="Mark as found" />
     <item
+        android:id="@+id/reportMarkReturned"
+        android:title="Mark as returned" />
+    <item
         android:id="@+id/reportEdit"
         android:title="Edit report" />
     <item

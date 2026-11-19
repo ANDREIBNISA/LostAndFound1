@@ -7,32 +7,17 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Profile screen. The layout (content_profile.xml) and the card design (item_profile_card.xml)
- * are in XML. This class only switches between the four icon tabs and makes one copy of the
- * card design per placeholder item. When the database arrives, the lists will come from it.
+ * are in XML. This class switches between the four icon tabs and makes one copy of the card
+ * design per report you made, loaded from the database (ReportStore).
  */
 public class ProfileActivity extends BaseActivity {
 
     private static final String[] TAB_TITLES = {"My reports", "Found items", "Returned items", "Saved"};
-
-    // For every tab: { item name, small line under it }. Saved is empty on purpose, to show the empty message.
-    private static final String[][][] TAB_ITEMS = {
-            {
-                    {"Black leather wallet", "Lost  •  September 11, 2026"},
-                    {"128gb ddr5 ram", "Lost  •  September 11, 2026"},
-                    {"ryzen 9 9980x3d", "Lost  •  September 11, 2026"},
-            },
-            {
-                    {"iPair 67 pro max 64tb", "Found  •  September 11, 2026"},
-                    {"rtx4090", "Found  •  August 20, 2026"},
-            },
-            {
-                    {"1,000$ worth of cash", "Returned  •  September 4, 2026"},
-                    {"Black leather wallet", "Returned  •  August 29, 2026"},
-            },
-            {},
-    };
 
     private static final String[] EMPTY_MESSAGES = {
             "You have no reports yet.",
@@ -45,6 +30,10 @@ public class ProfileActivity extends BaseActivity {
     private TextView emptyMessage;
     private TextView tabTitle;
     private View[] tabs;
+    private int chosenTab = 0;
+
+    /** Your reports, split into the four tabs. Saved stays empty: saving items is not built yet. */
+    private final List<List<Report>> tabReports = new ArrayList<>();
 
     @Override
     protected int currentNavId() {
@@ -64,8 +53,8 @@ public class ProfileActivity extends BaseActivity {
                 findViewById(R.id.profileTab1), findViewById(R.id.profileTab2),
                 findViewById(R.id.profileTab3), findViewById(R.id.profileTab4)
         };
-
         for (int i = 0; i < tabs.length; i++) {
+            tabReports.add(new ArrayList<>());
             final int chosen = i;
             tabs[i].setOnClickListener(v -> showTab(chosen));
         }
@@ -78,7 +67,36 @@ public class ProfileActivity extends BaseActivity {
         });
     }
 
+    /** Runs every time the screen comes into view, so the lists and numbers stay up to date. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ReportStore.loadAll(this, all -> {
+            for (List<Report> tab : tabReports) {
+                tab.clear();
+            }
+            List<Report> mine = ReportStore.mine(this, all);
+            for (Report report : mine) {
+                if (!report.finished()) {
+                    tabReports.get(0).add(report);          // My reports
+                }
+                if (!report.lost()) {
+                    tabReports.get(1).add(report);          // Found items
+                }
+                if (Report.RETURNED.equals(report.status)) {
+                    tabReports.get(2).add(report);          // Returned items
+                }
+            }
+
+            ((TextView) findViewById(R.id.profileReportsCount)).setText(mine.size() + " Reports");
+            ((TextView) findViewById(R.id.profileFoundCount)).setText(tabReports.get(1).size() + " Found");
+            ((TextView) findViewById(R.id.profileReturnedCount)).setText(tabReports.get(2).size() + " Returned");
+            showTab(chosenTab);
+        });
+    }
+
     private void showTab(int chosen) {
+        chosenTab = chosen;
         for (int i = 0; i < tabs.length; i++) {
             tabs[i].setSelected(i == chosen);
         }
@@ -86,16 +104,18 @@ public class ProfileActivity extends BaseActivity {
 
         list.removeAllViews();
         LayoutInflater inflater = LayoutInflater.from(this);
-        for (String[] item : TAB_ITEMS[chosen]) {
+        List<Report> reports = tabReports.get(chosen);
+        for (Report report : reports) {
             View card = inflater.inflate(R.layout.item_profile_card, list, false);
-            ((TextView) card.findViewById(R.id.profileCardName)).setText(item[0]);
-            ((TextView) card.findViewById(R.id.profileCardMeta)).setText(item[1]);
-            ((ImageView) card.findViewById(R.id.cardPicture)).setImageResource(ItemPictures.forName(item[0]));
+            ((TextView) card.findViewById(R.id.profileCardName)).setText(report.itemName);
+            String label = Report.RETURNED.equals(report.status) ? Report.RETURNED : report.kind;
+            ((TextView) card.findViewById(R.id.profileCardMeta)).setText(label + "  •  " + report.reportDate());
+            ((ImageView) card.findViewById(R.id.cardPicture)).setImageResource(ItemPictures.forName(report.itemName));
+            card.setTag(report);   // onItemCardClick opens this report's details
             list.addView(card);
         }
 
-        boolean empty = TAB_ITEMS[chosen].length == 0;
         emptyMessage.setText(EMPTY_MESSAGES[chosen]);
-        emptyMessage.setVisibility(empty ? View.VISIBLE : View.GONE);
+        emptyMessage.setVisibility(reports.isEmpty() ? View.VISIBLE : View.GONE);
     }
 }

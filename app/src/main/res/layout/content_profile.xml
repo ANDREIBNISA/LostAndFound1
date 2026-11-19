@@ -54,6 +54,7 @@
                     android:orientation="horizontal">
 
                     <TextView
+                        android:id="@+id/profileReportsCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="12 Reports"
@@ -62,6 +63,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/profileFoundCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="14dp"
@@ -71,6 +73,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/profileReturnedCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="14dp"

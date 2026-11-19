@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Portrait Home (from the phone mock): "High priority searches" cards, then "Recent report" tiles. -->
+<!-- Portrait Home (from the phone mock): "High priority searches" cards (the newest lost items),
+     then "Recent report" tiles (your own newest reports). Java fills both from the database. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -35,9 +36,23 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <include layout="@layout/card_lost" />
+        <!-- Newest lost items: copies of card_lost.xml added by Java. -->
+        <LinearLayout
+            android:id="@+id/homeLostList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
-        <include layout="@layout/card_lost" />
+        <TextView
+            android:id="@+id/homeLostEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="No lost items have been reported yet."
+            android:textColor="@color/fi_hint"
+            android:textSize="15sp"
+            android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -64,14 +79,22 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
+        <!-- Your newest reports: copies of tile_lost.xml added by Java. -->
         <LinearLayout
+            android:id="@+id/homeRecentRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="horizontal" />
 
-            <include layout="@layout/tile_lost" />
-
-            <include layout="@layout/tile_lost" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/homeRecentEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="You have not made a report yet."
+            android:textColor="@color/fi_hint"
+            android:textSize="15sp"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

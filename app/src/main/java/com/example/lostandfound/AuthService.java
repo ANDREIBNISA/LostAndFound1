@@ -55,6 +55,36 @@ final class AuthService {
         return user == null || user.getEmail() == null ? "" : user.getEmail();
     }
 
+    /** Firebase's id for the logged-in account ("me" in prototype mode, "" when nobody is logged in). */
+    static String currentUserId(Context context) {
+        if (!isReal(context)) {
+            return "me";
+        }
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        return user == null ? "" : user.getUid();
+    }
+
+    /**
+     * The username chosen at sign up, shown after "Lost by:" on cards. If it is missing,
+     * the part of the email before the @ is used instead.
+     */
+    static String currentUsername(Context context) {
+        if (!isReal(context)) {
+            return "User12345";
+        }
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) {
+            return "";
+        }
+        String name = user.getDisplayName();
+        if (name != null && !name.trim().isEmpty()) {
+            return name.trim();
+        }
+        String email = user.getEmail() == null ? "" : user.getEmail();
+        int at = email.indexOf('@');
+        return at > 0 ? email.substring(0, at) : email;
+    }
+
     static void logIn(Context context, String email, String password, Result result) {
         if (!isReal(context)) {
             result.onSuccess();
@@ -75,14 +105,19 @@ final class AuthService {
         auth.createUserWithEmailAndPassword(email, password)
                 .addOnSuccessListener(done -> {
                     FirebaseUser user = auth.getCurrentUser();
-                    if (user != null) {
-                        user.updateProfile(new UserProfileChangeRequest.Builder()
-                                .setDisplayName(username).build());
+                    if (user == null) {
+                        result.onSuccess();
+                        return;
                     }
                     // Firebase logs a new account in by itself. The Sign up screen goes back to
-                    // Login, so log out here and let the person log in on purpose.
-                    auth.signOut();
-                    result.onSuccess();
+                    // Login, so log out and let the person log in on purpose. Wait until the
+                    // username is saved first, or logging out too early could lose it.
+                    user.updateProfile(new UserProfileChangeRequest.Builder()
+                                    .setDisplayName(username).build())
+                            .addOnCompleteListener(saved -> {
+                                auth.signOut();
+                                result.onSuccess();
+                            });
                 })
                 .addOnFailureListener(error -> result.onError(friendly(error)));
     }

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One row of the landscape Report status table. Java adds one copy per report you made.
+     The box at the end must stay the last cell: the "tick all" box looks for it there. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/FoundIt.Row">
+
+    <TextView
+        android:id="@+id/tableReportId"
+        style="@style/FoundIt.Cell"
+        android:layout_weight="1.3"
+        android:text="L000001"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/tableItemName"
+        style="@style/FoundIt.Cell"
+        android:layout_marginStart="4dp"
+        android:layout_weight="3"
+        android:gravity="start|center_vertical"
+        android:text="Item name"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/tableStatus"
+        style="@style/FoundIt.Cell"
+        android:layout_weight="1.3"
+        android:text="Not Found"
+        android:textColor="@color/white"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/tableDate"
+        style="@style/FoundIt.Cell"
+        android:layout_weight="2"
+        android:text="September 11, 2026"
+        android:textSize="11sp" />
+
+    <CheckBox style="@style/FoundIt.CellCheck" />
+</LinearLayout>
