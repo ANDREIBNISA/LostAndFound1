@@ -54,15 +54,36 @@
             android:layout_weight="1">
 
             <LinearLayout
-                android:id="@+id/chatList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/chatList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <!-- Shown only when you have no chats yet. -->
+                <TextView
+                    android:id="@+id/chatsEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:text="No messages yet. Tap + to message someone."
+                    android:textColor="@color/fi_hint"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </ScrollView>
     </LinearLayout>
 
     <!-- Right: the open conversation. It scrolls when the bubbles do not fit. -->
+    <!-- Hidden while you have no chats. -->
     <LinearLayout
+        android:id="@+id/conversationPanel"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="62"

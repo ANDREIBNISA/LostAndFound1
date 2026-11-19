@@ -53,11 +53,30 @@
             android:background="@drawable/bg_card_dark">
 
             <LinearLayout
-                android:id="@+id/chatList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="4dp" />
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/chatList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="4dp" />
+
+                <!-- Shown only when you have no chats yet. -->
+                <TextView
+                    android:id="@+id/chatsEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:gravity="center"
+                    android:padding="8dp"
+                    android:text="No messages yet. Tap + to message someone."
+                    android:textColor="@color/fi_hint"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </ScrollView>
     </LinearLayout>
 </LinearLayout>

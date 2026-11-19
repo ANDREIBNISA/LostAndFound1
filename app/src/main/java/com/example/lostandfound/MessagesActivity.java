@@ -10,6 +10,7 @@ import android.widget.TextView;
 /**
  * Screen 05: Messages. The chat list is a copy of the XML design item_chat_row.xml for every chat
  * in ChatStore (display name first, then the username, then the latest message).
+ * With no chats yet, the list shows a short message instead.
  *
  * Landscape: the open conversation is on the right of the list, so tapping a chat only switches it.
  * Portrait: tapping a chat opens it full screen in ChatActivity, like a messaging app.
@@ -18,7 +19,8 @@ import android.widget.TextView;
 public class MessagesActivity extends BaseActivity {
 
     private ViewGroup chatList;
-    private ChatStore.Chat openChat;   // landscape only: the chat shown on the right
+    private boolean landscape;
+    private ChatStore.Chat openChat;   // landscape only: the chat shown on the right (null when there is none)
 
     @Override
     protected int currentNavId() {
@@ -36,30 +38,27 @@ public class MessagesActivity extends BaseActivity {
                 startActivity(new Intent(this, NewMessageActivity.class)));
 
         // Only the landscape layout has the conversation on the right.
-        boolean landscape = findViewById(R.id.chatMessages) != null;
+        landscape = findViewById(R.id.chatMessages) != null;
         if (landscape) {
-            openChat = ChatStore.all().get(0);
-            ChatHelper.showChat(this, openChat, this::showChatList);
             ChatHelper.setUpSend(this, () -> openChat, this::showChatList);
         }
-        showChatList();
     }
 
+    /** A message may have been sent or started on another screen, so draw the list again. */
     @Override
     protected void onResume() {
         super.onResume();
-        // A message may have been sent or started on another screen, so draw the list again.
-        if (chatList != null) {
-            showChatList();
-        }
+        showChatList();
     }
 
     /** Draw one row per chat, newest message first. */
     private void showChatList() {
+        if (landscape) {
+            chooseOpenChat();
+        }
+
         chatList.removeAllViews();
         LayoutInflater inflater = LayoutInflater.from(this);
-        boolean landscape = findViewById(R.id.chatMessages) != null;
-
         for (ChatStore.Chat chat : ChatStore.all()) {
             if (chat.messages.isEmpty()) {
                 continue;   // a chat with nobody written to yet stays out of the list
@@ -88,5 +87,29 @@ public class MessagesActivity extends BaseActivity {
             });
             chatList.addView(row);
         }
+
+        boolean empty = chatList.getChildCount() == 0;
+        findViewById(R.id.chatsEmpty).setVisibility(empty ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * Landscape: keep the open chat if it is still there, otherwise open the newest one.
+     * With no chats at all, the conversation panel on the right is hidden.
+     */
+    private void chooseOpenChat() {
+        boolean stillThere = openChat != null && ChatStore.all().contains(openChat);
+        if (!stillThere) {
+            openChat = null;
+            for (ChatStore.Chat chat : ChatStore.all()) {
+                if (!chat.messages.isEmpty()) {
+                    openChat = chat;
+                    break;
+                }
+            }
+            if (openChat != null) {
+                ChatHelper.showChat(this, openChat, this::showChatList);
+            }
+        }
+        findViewById(R.id.conversationPanel).setVisibility(openChat == null ? View.INVISIBLE : View.VISIBLE);
     }
 }

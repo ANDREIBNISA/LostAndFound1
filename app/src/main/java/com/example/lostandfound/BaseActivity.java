@@ -53,6 +53,7 @@ public abstract class BaseActivity extends NoSlideActivity {
         // Portrait: the avatar and name open your Profile. Landscape keeps opening Settings.
         boolean portrait = findViewById(R.id.bottomNav) != null;
         onClickOpen(R.id.profileRow, portrait ? R.id.navProfile : R.id.navSettings);
+        showMyName();
         setUpItemsTabs();
 
         setUpMoreMenu();
@@ -112,6 +113,15 @@ public abstract class BaseActivity extends NoSlideActivity {
             return R.id.navProfile;
         }
         return id;
+    }
+
+    /** The name next to the avatar (portrait header, landscape sidebar) is the logged-in username. */
+    private void showMyName() {
+        TextView name = findViewById(R.id.headerUsername);
+        String me = AuthService.currentUsername(this);
+        if (name != null && !me.isEmpty()) {
+            name.setText(me);
+        }
     }
 
     /** The Lost / Found tabs at the top of the portrait Items screens (the XML has them only in portrait). */
@@ -213,6 +223,7 @@ public abstract class BaseActivity extends NoSlideActivity {
     /** Back to the Login screen and forget every screen that was open. */
     protected void logout() {
         AuthService.logOut(this);   // ends the real login too, when Firebase is set up
+        ChatStore.clear();          // the next person to log in starts with no chats
         Intent intent = new Intent(this, LoginActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);

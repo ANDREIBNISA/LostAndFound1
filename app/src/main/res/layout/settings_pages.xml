@@ -32,6 +32,7 @@
                     android:textSize="14sp" />
 
                 <EditText
+                    android:id="@+id/settingsDisplayName"
                     style="@style/FoundIt.SettingsValue"
                     android:inputType="textPersonName"
                     android:tag="value"
@@ -50,6 +51,7 @@
                     android:textSize="14sp" />
 
                 <EditText
+                    android:id="@+id/settingsUsername"
                     style="@style/FoundIt.SettingsValue"
                     android:inputType="text"
                     android:tag="value"
@@ -68,6 +70,7 @@
                     android:textSize="14sp" />
 
                 <EditText
+                    android:id="@+id/settingsEmail"
                     style="@style/FoundIt.SettingsValue"
                     android:inputType="textEmailAddress"
                     android:tag="value"

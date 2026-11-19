@@ -85,6 +85,19 @@ final class AuthService {
         return at > 0 ? email.substring(0, at) : email;
     }
 
+    /** "Member since November 2026", from the day the account was made ("" if unknown). */
+    static String memberSince(Context context) {
+        if (!isReal(context)) {
+            return "";
+        }
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || user.getMetadata() == null) {
+            return "";
+        }
+        java.util.Date made = new java.util.Date(user.getMetadata().getCreationTimestamp());
+        return "Member since " + new java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.US).format(made);
+    }
+
     static void logIn(Context context, String email, String password, Result result) {
         if (!isReal(context)) {
             result.onSuccess();

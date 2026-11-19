@@ -63,12 +63,11 @@ Reports are saved in Firestore, Firebase's database. It is free on the Spark pla
 | Profile | Your reports in the tabs, and your Reports / Found / Returned numbers. |
 | Someone else's profile | Their reports and numbers. |
 
-Reports can only be seen by people who are logged in with an email. "Log in with Google" and
-"Log in with MCS" do not make a real login yet, so after those the lists stay empty and show a message.
+Reports can only be seen by people who are logged in with an email.
 
 ## What does not work yet
 
-- **Log in with Google and Log in with MCS Email account** still just open Home. Real Google sign-in needs
+- **Log in with Google and Log in with MCS Email account** only show "not ready yet". Real Google sign-in needs
   your app's SHA-1 added in Firebase and a few more steps. Say when you want it.
 - **Only emails can sign in.** A mobile number or a username in the login box shows "Please log in with your
   email address".

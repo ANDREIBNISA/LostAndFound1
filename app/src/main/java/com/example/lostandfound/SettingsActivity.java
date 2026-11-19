@@ -15,6 +15,20 @@ import android.widget.EditText;
  */
 public class SettingsActivity extends BaseActivity {
 
+    /** Account info shows the logged-in account: the username (also the display name) and the email. */
+    private void showAccount() {
+        String me = AuthService.currentUsername(this);
+        if (me.isEmpty()) {
+            return;   // prototype mode or nobody logged in: keep the placeholder text
+        }
+        ((EditText) findViewById(R.id.settingsDisplayName)).setText(me);
+        ((EditText) findViewById(R.id.settingsUsername)).setText(me);
+        String email = AuthService.currentEmail(this);
+        if (!email.isEmpty()) {
+            ((EditText) findViewById(R.id.settingsEmail)).setText(email);
+        }
+    }
+
     @Override
     protected int currentNavId() {
         return R.id.navSettings;
@@ -42,6 +56,7 @@ public class SettingsActivity extends BaseActivity {
         }
         // Start on "Account Information".
         findViewById(R.id.tabAccount).setSelected(true);
+        showAccount();
 
         // Gender is optional: tap one to pick it, tap it again to clear it.
         View male = findViewById(R.id.genderMale);

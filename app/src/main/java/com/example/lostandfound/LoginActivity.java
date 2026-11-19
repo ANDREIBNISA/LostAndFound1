@@ -12,7 +12,7 @@ import android.widget.Toast;
  * With Firebase set up (see FIREBASE_SETUP.md), "Log in to FoundIt" checks the email and password
  * for real, and "Forgot password" sends a reset email. Without it (prototype mode) the buttons only
  * change screens: "Log in to FoundIt" opens Home once both boxes are filled in.
- * The Google and MCS buttons open Home straight away for now; real Google sign-in comes later.
+ * The Google and MCS buttons only show a "not ready yet" message for now; real Google sign-in comes later.
  */
 public class LoginActivity extends NoSlideActivity {
 
@@ -30,8 +30,8 @@ public class LoginActivity extends NoSlideActivity {
 
         View loginButton = findViewById(R.id.loginButton);
         loginButton.setOnClickListener(v -> logIn(loginButton));
-        findViewById(R.id.googleLoginButton).setOnClickListener(v -> openHome());
-        findViewById(R.id.mcsLoginButton).setOnClickListener(v -> openHome());
+        findViewById(R.id.googleLoginButton).setOnClickListener(v -> notReadyYet("Log in with Google"));
+        findViewById(R.id.mcsLoginButton).setOnClickListener(v -> notReadyYet("Log in with MCS"));
 
         findViewById(R.id.forgotPasswordText).setOnClickListener(v -> forgotPassword());
         // Open Sign up on top of Login. Login stays open underneath, so Back returns here.
@@ -65,6 +65,19 @@ public class LoginActivity extends NoSlideActivity {
                 toast(message);
             }
         });
+    }
+
+    /**
+     * Google and MCS sign-in are not built yet. With Firebase on, letting someone in without a
+     * real account would leave every list empty, so ask them to use their email instead.
+     * In prototype mode (no Firebase) the button still just opens Home, like before.
+     */
+    private void notReadyYet(String buttonName) {
+        if (!AuthService.isReal(this)) {
+            openHome();
+            return;
+        }
+        toast(buttonName + " is not ready yet. Please log in with your email and password");
     }
 
     private void forgotPassword() {

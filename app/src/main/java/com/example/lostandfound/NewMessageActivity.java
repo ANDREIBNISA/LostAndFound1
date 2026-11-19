@@ -30,7 +30,7 @@ public class NewMessageActivity extends NoSlideActivity {
             toast("Please type who it is for, and your message");
             return;
         }
-        if (to.replace("@", "").equalsIgnoreCase(ChatStore.MY_USERNAME)) {
+        if (to.replace("@", "").equalsIgnoreCase(AuthService.currentUsername(this))) {
             toast("That is your own username");
             return;
         }

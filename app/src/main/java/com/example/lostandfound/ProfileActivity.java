@@ -59,6 +59,7 @@ public class ProfileActivity extends BaseActivity {
             tabs[i].setOnClickListener(v -> showTab(chosen));
         }
         showTab(0);
+        showAccount();
 
         onClickOpen(R.id.editProfileButton, R.id.navSettings);
         findViewById(R.id.closedReportsButton).setOnClickListener(v -> {
@@ -93,6 +94,36 @@ public class ProfileActivity extends BaseActivity {
             ((TextView) findViewById(R.id.profileReturnedCount)).setText(tabReports.get(2).size() + " Returned");
             showTab(chosenTab);
         });
+    }
+
+    /**
+     * The logged-in account: the username in big letters, and the email as the contact.
+     * There is only one name for now (the username from sign up), so the small username line
+     * under it is hidden instead of showing the same word twice.
+     */
+    private void showAccount() {
+        String me = AuthService.currentUsername(this);
+        if (me.isEmpty()) {
+            return;   // prototype mode or nobody logged in: keep the placeholder text
+        }
+        ((TextView) findViewById(R.id.profileDisplayName)).setText(me);
+        findViewById(R.id.profileUsername).setVisibility(View.GONE);
+
+        String email = AuthService.currentEmail(this);
+        TextView contact = findViewById(R.id.profileContact);
+        if (email.isEmpty()) {
+            contact.setVisibility(View.GONE);
+        } else {
+            contact.setText("Contact: " + email);
+        }
+
+        String since = AuthService.memberSince(this);
+        TextView sinceText = findViewById(R.id.profileMemberSince);
+        if (since.isEmpty()) {
+            sinceText.setVisibility(View.GONE);
+        } else {
+            sinceText.setText(since);
+        }
     }
 
     private void showTab(int chosen) {
