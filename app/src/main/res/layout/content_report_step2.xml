@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Making a report, step 2 of 3 (more details), used by both orientations. Designed by Claude
-     in the style of step 1, because the worksheet does not include it. -->
+<!-- Making a report, step 2 of 3 (more details), used by both orientations, in the style of
+     step 1, because the worksheet does not include it. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"

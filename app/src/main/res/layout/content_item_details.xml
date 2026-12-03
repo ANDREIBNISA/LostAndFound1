@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Item details, used by both orientations. Opened by tapping an item card. Designed by Claude
-     because the worksheet has no such screen. All text is placeholder. The kind (Lost / Found)
-     is filled in by ItemDetailsActivity. -->
+<!-- Item details, used by both orientations. Opened by tapping an item card. The worksheet has
+     no such screen. ItemDetailsActivity fills in the saved report. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
